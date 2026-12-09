@@ -120,3 +120,44 @@ RUN createrepo /build/rpmbuild/RPMS
 # Stage 4: Collect RPM artifacts into a minimal image
 FROM scratch AS rpms
 COPY --from=assemble /build/rpmbuild/RPMS/ /
+
+# Stage 5: MPI images, one per MPI (MPI=mpich|mpich5|openmpi), on top of the SHS images.
+# Build contexts (set by docker-bake.hcl): runtime-base = runtime stage of Dockerfile.suse,
+# runtime-devel-base = its runtime-dev stage. Build in mpi-devel, copy the binaries into mpi-runtime
+# (or mpi-mpi4py). The mpi4py RPM installs into the MPI's own directory, hence PYTHONPATH.
+FROM runtime-base AS mpi-runtime
+ARG TARGETPLATFORM
+ARG MPI
+RUN --mount=type=cache,id=zypp-runtime-${TARGETPLATFORM},sharing=locked,target=/var/cache/zypp \
+    --mount=type=bind,from=rpms,target=/tmp/RPMS \
+  set -ex ; \
+  zypper addrepo --no-gpgcheck /tmp/RPMS middleware ; \
+  zypper --non-interactive install ${MPI} ; \
+  zypper removerepo middleware
+# as the packages' modulefiles
+ENV PATH=/usr/lib64/${MPI}/bin:${PATH} LD_LIBRARY_PATH=/usr/lib64/${MPI} MPI_HOME=/usr/lib64/${MPI}
+
+FROM mpi-runtime AS mpi-mpi4py
+ARG TARGETPLATFORM
+ARG MPI
+RUN --mount=type=cache,id=zypp-runtime-${TARGETPLATFORM},sharing=locked,target=/var/cache/zypp \
+    --mount=type=bind,from=rpms,target=/tmp/RPMS \
+  set -ex ; \
+  zypper addrepo --no-gpgcheck /tmp/RPMS middleware ; \
+  zypper --non-interactive install python3-mpi4py-${MPI} ; \
+  zypper removerepo middleware
+ENV PYTHONPATH=/usr/lib64/${MPI}/python3/site-packages
+
+FROM runtime-devel-base AS mpi-devel
+ARG TARGETPLATFORM
+ARG MPI
+# python3-mpi4py-<mpi>, empty for an MPI without mpi4py (mpich5)
+ARG MPI4PY_PKG
+RUN --mount=type=cache,id=zypp-runtime-${TARGETPLATFORM},sharing=locked,target=/var/cache/zypp \
+    --mount=type=bind,from=rpms,target=/tmp/RPMS \
+  set -ex ; \
+  zypper addrepo --no-gpgcheck /tmp/RPMS middleware ; \
+  zypper --non-interactive install ${MPI} ${MPI}-devel ${MPI4PY_PKG} gcc gcc-c++ gcc-fortran make ; \
+  zypper removerepo middleware
+ENV PATH=/usr/lib64/${MPI}/bin:${PATH} LD_LIBRARY_PATH=/usr/lib64/${MPI} MPI_HOME=/usr/lib64/${MPI}
+ENV PYTHONPATH=${MPI4PY_PKG:+/usr/lib64/${MPI}/python3/site-packages}

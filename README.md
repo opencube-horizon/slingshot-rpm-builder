@@ -85,6 +85,30 @@ Images are tagged `slingshot-{runtime,runtime-devel,ops,rpms,middleware-rpms}-<d
 `REGISTRY_AND_PROJECT` if set). With neither `PUSH` nor `LOAD`, the image is
 built but not exported (stays in the build cache).
 
+#### MPI images
+
+`make mpi-suse` builds a runtime and a devel image for each MPI of the middleware
+stack (`mpich`, `mpich5`, `openmpi`), on top of the `runtime` and `runtime-dev`
+images (stages `mpi-runtime`/`mpi-devel` in `Dockerfile.middleware.suse`; no Rocky
+variant yet). Tags: `slingshot-<mpi>-suse:<SHS_VER>-<mpi version>` and
+`slingshot-<mpi>-devel-suse:<SHS_VER>-<mpi version>`, with the MPI versions from
+`Makefile.middleware`. `PATH`, `LD_LIBRARY_PATH` and `MPI_HOME` point at the MPI
+(`/usr/lib64/<mpi>`). For `mpich` and `openmpi`, the devel image also has mpi4py, and
+`slingshot-<mpi>-mpi4py-suse:<SHS_VER>-<mpi version>-<mpi4py version>` is the runtime
+image plus Python and mpi4py (`PYTHONPATH` points at `/usr/lib64/<mpi>/python3/site-packages`);
+mpich5 has neither, since mpi4py 4.0.1 does not support MPICH 5.
+Build in the devel image and copy the result into the
+runtime image of the same MPI:
+
+```dockerfile
+FROM <registry>/slingshot-mpich-devel-suse:14.0.1-4.3.2 AS build
+COPY app.c .
+RUN mpicc -O2 -o /app app.c
+
+FROM <registry>/slingshot-mpich-suse:14.0.1-4.3.2
+COPY --from=build /app /usr/local/bin/app
+```
+
 ### Everything
 
 ```console

@@ -179,3 +179,87 @@ target "middleware-rpms" {
   }
   tags = ["${REGISTRY_AND_PROJECT}slingshot-middleware-rpms-${distro}:${SHS_VER}"]
 }
+
+# ── MPI images ───────────────────────────────────────────────────────────────
+# One runtime + one devel image per MPI, on top of the SHS runtime images, tagged
+# <SHS_VER>-<MPI version>. The versions come from Makefile.middleware (passed by the Makefile).
+# SUSE only: Dockerfile.middleware.rocky has no image stages yet.
+variable "MPICH_VER" {
+  default = ""
+}
+variable "MPICH5_VER" {
+  default = ""
+}
+variable "OPENMPI_VER" {
+  default = ""
+}
+
+target "mpi" {
+  name       = "${item.mpi}-${distro}"
+  matrix     = {
+    distro = ["suse"]
+    item   = [{ mpi = "mpich", ver = MPICH_VER }, { mpi = "mpich5", ver = MPICH5_VER }, { mpi = "openmpi", ver = OPENMPI_VER }]
+  }
+  inherits   = ["_container"]
+  dockerfile = "Dockerfile.middleware.${distro}"
+  target     = "mpi-runtime"
+  contexts = {
+    base-rpms    = "target:shs-${distro}"
+    runtime-base = "target:runtime-${distro}"
+  }
+  args = {
+    SHS_VER = SHS_VER
+    MPI     = item.mpi
+  }
+  tags = ["${REGISTRY_AND_PROJECT}slingshot-${item.mpi}-${distro}:${SHS_VER}-${item.ver}"]
+}
+
+target "mpi-devel" {
+  name       = "${item.mpi}-devel-${distro}"
+  matrix     = {
+    distro = ["suse"]
+    item   = [
+      { mpi = "mpich", ver = MPICH_VER, mpi4py = "python3-mpi4py-mpich" },
+      { mpi = "mpich5", ver = MPICH5_VER, mpi4py = "" },   # mpi4py 4.0.1 does not support MPICH 5
+      { mpi = "openmpi", ver = OPENMPI_VER, mpi4py = "python3-mpi4py-openmpi" },
+    ]
+  }
+  inherits   = ["_container"]
+  dockerfile = "Dockerfile.middleware.${distro}"
+  target     = "mpi-devel"
+  contexts = {
+    base-rpms          = "target:shs-${distro}"
+    runtime-devel-base = "target:runtime-dev-${distro}"
+  }
+  args = {
+    SHS_VER = SHS_VER
+    MPI     = item.mpi
+    MPI4PY_PKG = item.mpi4py
+  }
+  tags = ["${REGISTRY_AND_PROJECT}slingshot-${item.mpi}-devel-${distro}:${SHS_VER}-${item.ver}"]
+}
+
+# Runtime image + Python and mpi4py, for the MPIs that have mpi4py. Tag: <SHS_VER>-<MPI>-<mpi4py>.
+variable "MPI4PY_VER" {
+  default = ""
+}
+
+target "mpi4py" {
+  name       = "${item.mpi}-mpi4py-${distro}"
+  matrix     = {
+    distro = ["suse"]
+    item   = [{ mpi = "mpich", ver = MPICH_VER }, { mpi = "openmpi", ver = OPENMPI_VER }]
+  }
+  inherits   = ["_container"]
+  dockerfile = "Dockerfile.middleware.${distro}"
+  target     = "mpi-mpi4py"
+  contexts = {
+    base-rpms    = "target:shs-${distro}"
+    runtime-base = "target:runtime-${distro}"
+  }
+  args = {
+    SHS_VER = SHS_VER
+    MPI     = item.mpi
+  }
+  tags = ["${REGISTRY_AND_PROJECT}slingshot-${item.mpi}-mpi4py-${distro}:${SHS_VER}-${item.ver}-${MPI4PY_VER}"]
+}
