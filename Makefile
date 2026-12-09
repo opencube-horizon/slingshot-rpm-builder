@@ -56,7 +56,7 @@ middleware:
 	$(BAKE) middleware-$(DISTRO)
 
 containers:
-	$(BAKE) runtime-$(DISTRO) runtime-dev-$(DISTRO) ops-$(DISTRO)
+	$(BAKE) runtime-$(DISTRO) runtime-dev-$(DISTRO) ops-$(DISTRO) rpms-$(DISTRO) middleware-rpms-$(DISTRO)
 
 runtime:
 	$(BAKE) runtime-$(DISTRO)
@@ -165,9 +165,9 @@ help:
 	@echo "    middleware-local-<distro>  build + merge into one flat repo"
 	@echo "    middleware-shell-<distro>  interactive middleware build-env shell"
 	@echo ""
-	@echo "  Containers (tags: slingshot-{runtime,runtime-devel,ops}-<distro>):"
+	@echo "  Containers (tags: slingshot-{runtime,runtime-devel,ops,rpms,middleware-rpms}-<distro>):"
 	@echo "    runtime-<distro> runtime-dev-<distro> ops-<distro>"
-	@echo "    containers-<distro>        all three for one distro"
+	@echo "    containers-<distro>        all five for one distro (*rpms: the SHS / middleware RPM trees as images)"
 	@echo "    PUSH=true | LOAD=true      export the images"
 	@echo ""
 	@echo "    all                        both RPM stacks + all containers, both distros"

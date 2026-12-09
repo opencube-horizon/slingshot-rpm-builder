@@ -69,16 +69,19 @@ Drops into a shell inside the build environment without running the build
 ### Container images
 
 Each distro provides `runtime`, `runtime-dev` and `ops` images (stages in
-`Dockerfile.<distro>` that install the built SHS RPMs):
+`Dockerfile.<distro>` that install the built SHS RPMs), and an `rpms` image that
+holds the SHS RPM tree itself (`/<arch>/`, `/noarch/`, `/repodata/`), which the
+Ansible role installs from with `slingshot_host_rpm_source=image`, and a
+`middleware-rpms` image with the middleware RPM tree in the same layout:
 
 ```console
 ❯ make runtime-suse                          # build the runtime image
-❯ make containers-rocky                       # runtime + runtime-dev + ops
+❯ make containers-rocky                       # runtime + runtime-dev + ops + rpms + middleware-rpms
 ❯ make runtime-suse LOAD=true                 # load into the local docker image store
 ❯ make ops-suse PUSH=true REGISTRY_AND_PROJECT=registry.example.com/proj/
 ```
 
-Images are tagged `slingshot-{runtime,runtime-devel,ops}-<distro>` (prefixed by
+Images are tagged `slingshot-{runtime,runtime-devel,ops,rpms,middleware-rpms}-<distro>:<SHS_VER>` (prefixed by
 `REGISTRY_AND_PROJECT` if set). With neither `PUSH` nor `LOAD`, the image is
 built but not exported (stays in the build cache).
 

@@ -60,7 +60,7 @@ group "default" {
 }
 
 group "containers" {
-  targets = ["runtime", "runtime-dev", "ops"]
+  targets = ["runtime", "runtime-dev", "ops", "rpms", "middleware-rpms"]
 }
 
 # ── SHS driver/library stack ────────────────────────────────────────────────
@@ -147,4 +147,35 @@ target "ops" {
     DISTRO  = distro
   }
   tags = ["${REGISTRY_AND_PROJECT}slingshot-ops-${distro}:${SHS_VER}"]
+}
+
+# The SHS RPM tree (/<arch>/, /noarch/) as an image, for hosts that install from it
+# (ansible: slingshot_host_rpm_source=image).
+target "rpms" {
+  name       = "rpms-${distro}"
+  matrix     = { distro = split(",", DISTROS) }
+  inherits   = ["_container"]
+  dockerfile = "Dockerfile.${distro}"
+  target     = "rpms"
+  args = {
+    SHS_VER = SHS_VER
+    DISTRO  = distro
+  }
+  tags = ["${REGISTRY_AND_PROJECT}slingshot-rpms-${distro}:${SHS_VER}"]
+}
+
+# The middleware RPM tree (MPI, DAOS, ...; same layout) as an image.
+target "middleware-rpms" {
+  name       = "middleware-rpms-${distro}"
+  matrix     = { distro = split(",", DISTROS) }
+  inherits   = ["_container"]
+  dockerfile = "Dockerfile.middleware.${distro}"
+  target     = "rpms"
+  contexts = {
+    base-rpms = "target:shs-${distro}"
+  }
+  args = {
+    SHS_VER = SHS_VER
+  }
+  tags = ["${REGISTRY_AND_PROJECT}slingshot-middleware-rpms-${distro}:${SHS_VER}"]
 }
