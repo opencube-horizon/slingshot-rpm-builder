@@ -97,6 +97,12 @@ variant yet). Tags: `slingshot-<mpi>-suse:<SHS_VER>-<mpi version>` and
 `slingshot-<mpi>-mpi4py-suse:<SHS_VER>-<mpi version>-<mpi4py version>` is the runtime
 image plus Python and mpi4py (`PYTHONPATH` points at `/usr/lib64/<mpi>/python3/site-packages`);
 mpich5 has neither, since mpi4py 4.0.1 does not support MPICH 5.
+The Open MPI devel and mpi4py images set `MPI4PY_RC_RECV_MPROBE=0`, a **workaround that needs
+further investigation**: with Open MPI 5.0.10 over CXI (`pml cm`, `mtl ofi`), mpi4py's
+matched-probe receive fails during a concurrent `sendrecv` (`MPI_ERR_OTHER` in
+`PyMPI_recv_match`), while plain `MPI_Sendrecv`, a single `mprobe`, and mpi4py without matched
+probe work. Without matched probe, mpi4py's pickle-based receives are not thread-safe for
+receives from `MPI.ANY_SOURCE` in several threads. Unset the variable to reproduce.
 Build in the devel image and copy the result into the
 runtime image of the same MPI:
 

@@ -161,3 +161,12 @@ RUN --mount=type=cache,id=zypp-runtime-${TARGETPLATFORM},sharing=locked,target=/
   zypper removerepo middleware
 ENV PATH=/usr/lib64/${MPI}/bin:${PATH} LD_LIBRARY_PATH=/usr/lib64/${MPI} MPI_HOME=/usr/lib64/${MPI}
 ENV PYTHONPATH=${MPI4PY_PKG:+/usr/lib64/${MPI}/python3/site-packages}
+
+# Open MPI variants of the mpi4py and devel images. WORKAROUND, needs investigation: with
+# Open MPI 5.0.10 (pml cm, mtl ofi/cxi), mpi4py's matched-probe receive fails during a concurrent
+# sendrecv (MPI_ERR_OTHER in PyMPI_recv_match); without matched probe it works. See the README.
+FROM mpi-mpi4py AS mpi-mpi4py-openmpi
+ENV MPI4PY_RC_RECV_MPROBE=0
+
+FROM mpi-devel AS mpi-devel-openmpi
+ENV MPI4PY_RC_RECV_MPROBE=0
