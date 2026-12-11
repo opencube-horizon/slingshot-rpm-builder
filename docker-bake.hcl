@@ -23,7 +23,7 @@
 #   SHS_VER=13.1.0 docker buildx bake shs
 
 variable "SHS_VER" {
-  default = "14.0.1"
+  default = "15.0.0"
 }
 
 # Comma-separated so it can be overridden from a plain env var / make variable

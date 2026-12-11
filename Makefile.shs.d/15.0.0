@@ -1,0 +1,6 @@
+# 15.0.0 uses the default PKG_firmware_cassini (cassini-firmware-headers);
+# shs-firmware-cassini2-devel has no 15.0.0 tag, 14.0.1 is the latest
+REF_firmware_cassini := refs/tags/release/shs-14.0.1
+# cassini-headers 2.0: renamed spec, the CSR definitions are part of the -user package
+SPEC_cassini-headers  := cray-cassini-headers-user.spec
+EXTRA_cassini-headers :=

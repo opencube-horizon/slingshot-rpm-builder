@@ -33,7 +33,7 @@ Builds are **multi-arch by default** (`linux/amd64,linux/arm64`). Override with
 ```console
 ❯ make help                     # list common targets
 
-❯ make shs-suse                 # build SHS RPMs (both arches)      -> RPMS.suse.14.0.1/
+❯ make shs-suse                 # build SHS RPMs (both arches)      -> RPMS.suse.15.0.0/
 ❯ make shs-rocky PLATFORM=linux/amd64   # single-arch build
 
 ❯ make middleware-suse          # build middleware RPMs; SHS is built in-graph as its base
@@ -41,8 +41,8 @@ Builds are **multi-arch by default** (`linux/amd64,linux/arm64`). Override with
 
 Output layout:
 
-- Multi-arch: per-platform subdirs, e.g. `RPMS.suse.14.0.1/linux_amd64/`, `RPMS.suse.14.0.1/linux_arm64/`
-- Single-arch: a flat tree, `RPMS.suse.14.0.1/`
+- Multi-arch: per-platform subdirs, e.g. `RPMS.suse.15.0.0/linux_amd64/`, `RPMS.suse.15.0.0/linux_arm64/`
+- Single-arch: a flat tree, `RPMS.suse.15.0.0/`
 - Middleware lands in `RPMS.<distro>.middleware.<ver>/`
 
 ### Merged repository
@@ -52,8 +52,8 @@ Output layout:
 architectures:
 
 ```console
-❯ make shs-local-suse           # -> RPMS.suse.14.0.1.local/ (x86_64/ aarch64/ noarch/ repodata/)
-❯ make middleware-local-rocky   # -> RPMS.rocky.14.0.1.middleware.local/
+❯ make shs-local-suse           # -> RPMS.suse.15.0.0.local/ (x86_64/ aarch64/ noarch/ repodata/)
+❯ make middleware-local-rocky   # -> RPMS.rocky.15.0.0.middleware.local/
 ```
 
 ### Interactive build-env shell
@@ -107,11 +107,11 @@ Build in the devel image and copy the result into the
 runtime image of the same MPI:
 
 ```dockerfile
-FROM <registry>/slingshot-mpich-devel-suse:14.0.1-4.3.2 AS build
+FROM <registry>/slingshot-mpich-devel-suse:15.0.0-4.3.2 AS build
 COPY app.c .
 RUN mpicc -O2 -o /app app.c
 
-FROM <registry>/slingshot-mpich-suse:14.0.1-4.3.2
+FROM <registry>/slingshot-mpich-suse:15.0.0-4.3.2
 COPY --from=build /app /usr/local/bin/app
 ```
 
@@ -127,7 +127,7 @@ COPY --from=build /app /usr/local/bin/app
 |------------------------|-----------------------------|---------|
 | `PLATFORM`             | `linux/amd64,linux/arm64`   | Target platform(s); set to one for a single-arch build |
 | `BUILDER`              | *(none)*                    | `buildx` builder to use, e.g. `multiarch`, for native multi-arch |
-| `SHS_VER`              | `14.0.1`                    | SHS version to build |
+| `SHS_VER`              | `15.0.0`                    | SHS version to build |
 | `PUSH` / `LOAD`        | `false`                     | Export container images (push to registry / load locally) |
 | `REGISTRY_AND_PROJECT` | *(empty)*                   | Image tag prefix, e.g. `registry.example.com/proj/` |
 | `DOCKEROPTS`           | *(empty)*                   | Extra flags passed through to `docker buildx` |

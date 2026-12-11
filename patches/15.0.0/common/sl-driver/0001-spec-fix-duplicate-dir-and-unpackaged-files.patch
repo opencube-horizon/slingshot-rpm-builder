@@ -1,0 +1,44 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Tiziano=20M=C3=BCller?= <tiziano.mueller@hpe.com>
+Date: Mon, 30 Jun 2026 16:00:00 +0200
+Subject: [PATCH] spec: fix duplicate %dir and unpackaged modules.* files
+
+1. Remove the redundant "%dir" line from dkms-files: the directory is
+   already included by the recursive listing of ${dkms_source_dir}.
+2. Remove the module.symvers.sl leftover (upstream already removes the
+   depmod-generated modules.* files) and drop the %exclude lines.
+---
+
+diff --git a/sl-driver.spec b/sl-driver.spec
+--- a/sl-driver.spec
++++ b/sl-driver.spec
+@@ -115,6 +115,8 @@
+ # Centos/Rocky/RHEL/SUSE does not exclude the depmod-generated modules.* files from
+ # the RPM, causing file conflicts when updating
+ find $RPM_BUILD_ROOT -iname 'modules.*' -exec rm {} \;
++# and the module.symvers.sl leftover from the build
++find $RPM_BUILD_ROOT -iname 'module.symvers.sl' -exec rm {} \;
+ 
+ # DKMS bits
+ dkms_source_dir=%{dkms_source_tree}/%{name}-%{version}-%{release}
+@@ -188,8 +190,7 @@
+ 
+ rm %{buildroot}/${dkms_source_dir}/dkms.conf.in
+ 
+-echo "%dir ${dkms_source_dir}" > dkms-files
+-echo "${dkms_source_dir}" >> dkms-files
++echo "${dkms_source_dir}" > dkms-files
+ 
+ %pre dkms
+ 
+@@ -238,10 +239,6 @@
+ 
+ %files dkms -f dkms-files
+ 
+-%exclude /lib/modules/module.symvers.sl
+-%exclude /lib/modules/modules.builtin
+-%exclude /lib/modules/modules.order
+-
+ %changelog
+ # WARN: don't add any entries here.  The commit script will do it.
+ * Fri Oct 09 2026 Slingshot Platform Team <hpcdev_ss_plat@hpe.com> 1.20.21

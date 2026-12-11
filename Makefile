@@ -11,7 +11,7 @@
 	containers runtime runtime-dev ops mpi \
 	interactive middleware-interactive help
 
-SHS_VER := 14.0.1
+SHS_VER := 15.0.0
 
 DISTRO  ?= suse
 DISTROS := suse rocky

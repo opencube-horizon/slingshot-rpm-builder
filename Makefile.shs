@@ -13,7 +13,7 @@
 # NOTE: SHS_VER/LUSTRE_VER are the canonical package-set version. The outer
 # ./Makefile passes SHS_VER through as a --build-arg and on the inner `make`
 # command line, so these defaults only apply to standalone invocations here.
-SHS_VER ?= 14.0.1
+SHS_VER ?= 15.0.0
 LUSTRE_VER := 2.17.57
 
 DISTRO ?= suse
@@ -64,6 +64,10 @@ SHS_COMPONENTS := \
   firmware-management \
   libfabric
 
+# cassini-headers spec and the RPMs to install besides -user (overridden per version in Makefile.shs.d)
+SPEC_cassini-headers   ?= cray-cassini-headers-public.spec
+EXTRA_cassini-headers  ?= cray-cassini-csr-defs
+
 # Set default refs only if not already set
 $(foreach c,$(SHS_COMPONENTS),\
   $(if $(REF_$(c)),,$(eval REF_$(c) := refs/tags/release/shs-$(SHS_VER)))\
@@ -81,7 +85,7 @@ VERSIONS_DIR := versions
 VER_FILES := $(addsuffix .$(SHS_VER),$(addprefix $(VERSIONS_DIR)/,$(SHS_COMPONENTS)))
 
 VER_SRC_firmware_cassini    := $(PKG_firmware_cassini).spec
-VER_SRC_cassini-headers     := cray-cassini-headers-public.spec
+VER_SRC_cassini-headers     := $(SPEC_cassini-headers)
 VER_SRC_sl-driver           := sl-driver.spec
 VER_SRC_slingshot_base_link := cray-slingshot-base-link.spec
 VER_SRC_cxi-driver          := cray-cxi-driver.spec
@@ -195,13 +199,12 @@ cassini-headers-rpm: src/cassini-headers
 
 cassini-headers-install: cassini-headers-rpm
 	rpm -i --force \
-		"rpmbuild/RPMS/noarch/cray-cassini-headers-user-$(cassini_headers_ver)-0.noarch.rpm" \
-		"rpmbuild/RPMS/noarch/cray-cassini-csr-defs-$(cassini_headers_ver)-0.noarch.rpm"
+		$(foreach p,cray-cassini-headers-user $(EXTRA_cassini-headers),"rpmbuild/RPMS/noarch/$(p)-$(cassini_headers_ver)-0.noarch.rpm")
 
 rpmbuild/RPMS/noarch/cray-cassini-headers-user-%.noarch.rpm:
 	mkdir -p rpmbuild/SOURCES rpmbuild/RPMS/noarch
 	tar --transform "s,^src/cassini-headers/,cray-cassini-headers-$(pkg_ver)/," -cf "rpmbuild/SOURCES/cray-cassini-headers-$(pkg_ver).tar.gz" src/cassini-headers
-	$(ENV_I) BUILD_METADATA="$(pkg_rev)" rpmbuild --define "_topdir $(CURDIR)/rpmbuild" -ba src/cassini-headers/cray-cassini-headers-public.spec
+	$(ENV_I) BUILD_METADATA="$(pkg_rev)" rpmbuild --define "_topdir $(CURDIR)/rpmbuild" -ba src/cassini-headers/$(SPEC_cassini-headers)
 
 sl-driver-rpm: src/sl-driver cassini-headers-rpm
 	$(MAKE) -f Makefile.shs "rpmbuild/RPMS/$(ARCH)/sl-driver-$(sl_driver_ver)-0.$(ARCH).rpm"

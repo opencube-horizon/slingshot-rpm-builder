@@ -7,9 +7,10 @@ on:
     inputs:
       shs_ver:
         description: 'SHS version to build'
-        default: '14.0.1'
+        default: '15.0.0'
         type: choice
         options:
+          - '15.0.0'
           - '14.0.1'
           - '14.0.0'
           - '13.1.0'
@@ -49,13 +50,12 @@ jobs:
       - name: Resolve build context
         id: ctx
         run: |
-          echo "shs_ver=${{ inputs.shs_ver || '14.0.1' }}" >> "$GITHUB_OUTPUT"
+          echo "shs_ver=${{ inputs.shs_ver || '15.0.0' }}" >> "$GITHUB_OUTPUT"
           echo "owner=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
 
       - name: Build RPMs + push container images (${{ matrix.distro }})
-        # Rocky only supports SHS 14.0.1; skip it for any other dispatched version
-        # (on push there is no input, so inputs.shs_ver is empty and rocky runs).
-        if: ${{ matrix.distro != 'rocky' || inputs.shs_ver == '' || inputs.shs_ver == '14.0.1' }}
+        # Rocky only supports SHS 14.0.1 so far; skip it for any other version
+        if: ${{ matrix.distro != 'rocky' || steps.ctx.outputs.shs_ver == '14.0.1' }}
         uses: docker/bake-action@v6
         env:
           SHS_VER: ${{ steps.ctx.outputs.shs_ver }}
@@ -73,7 +73,7 @@ jobs:
             *.cache-to=type=gha,mode=max,scope=${{ matrix.distro }}-${{ steps.ctx.outputs.shs_ver }}
 
       - name: Upload RPM artifacts (${{ matrix.distro }})
-        if: ${{ matrix.distro != 'rocky' || inputs.shs_ver == '' || inputs.shs_ver == '14.0.1' }}
+        if: ${{ matrix.distro != 'rocky' || steps.ctx.outputs.shs_ver == '14.0.1' }}
         uses: actions/upload-artifact@v4
         with:
           name: rpms-${{ matrix.distro }}-${{ steps.ctx.outputs.shs_ver }}
