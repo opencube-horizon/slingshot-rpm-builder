@@ -115,6 +115,10 @@ RUN --mount=type=cache,target=/var/cache/dnf --mount=type=bind,from=rpms,target=
 # The container patch (patches/*/common/libfabric) finds the CXI device under /sys/class/cxi_user,
 # so the provider's AMA check of /sys/class/net/<netdev> cannot succeed in a container.
 ENV CXIP_SKIP_AMA_CHECK=1
+# libfabric >= 2.7 defaults to the kdreg2 memory monitor; without the kdreg2 kernel module the MR cache
+# does not work (MPI latency x6 on SHS 15.0.0), and kdreg2 in containers is untested. memhooks is the
+# default of the older libfabric releases.
+ENV FI_MR_CACHE_MONITOR=memhooks
 
 # Stage 5: Development — runtime + devel headers/libraries for building applications
 FROM runtime AS runtime-dev
