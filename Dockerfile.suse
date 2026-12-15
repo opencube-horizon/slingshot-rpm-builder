@@ -152,5 +152,7 @@ RUN --mount=type=cache,id=zypp-runtime-${TARGETPLATFORM},sharing=locked,target=/
     open-lldp \
     iproute2 \
     iputils \
+    perf \
+    pciutils \
     ; \
   zypper removerepo slingshot
