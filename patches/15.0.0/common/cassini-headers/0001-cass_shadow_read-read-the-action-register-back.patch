@@ -1,0 +1,34 @@
+cassini-headers: cass_shadow_read: read the action register back before the shadow
+
+cass_shadow_read() writes the shadow action register and reads the shadow
+registers straight away. On SiPearl Rhea the first 8-byte read arrives before
+the NIC has loaded the shadow and returns the first word of the previous shadow
+read; the following words are current. For a portal table entry the first word
+holds pe_num and le_pool, so pt_cleanup() (cxi-driver, cass_pt.c) frees the
+entry's list entries on the wrong processing engine: C_LPE cdt_cnt_uflow, and
+list entries of other portal table entries (the Ethernet receive buffers) are
+handed out again while still linked.
+
+Measured with kprobes in cxi_pte_free() on the same module binary: Rhea reads
+the previous entry's first word every time, Ampere Altra never; a delay of a few
+microseconds between the write and the read removes the fault.
+See OpenCUBE WP2/Rhea/NOTES.md, "Root cause".
+
+--- a/include/libcassini.h
++++ b/include/libcassini.h
+@@ -156,6 +156,15 @@
+ 	cass_write(dev, block_base + SHADOW_ACTION_OFFSET, &shadow,
+ 		   sizeof(shadow));
+ 
++	/* The NIC loads the shadow only after it has processed the action
++	 * write. A shadow read that follows the write immediately returns
++	 * the first word of the previous shadow read (seen on SiPearl Rhea,
++	 * not on Ampere Altra). Reading the action register back first
++	 * gives the NIC one register round trip.
++	 */
++	cass_read(dev, block_base + SHADOW_ACTION_OFFSET, &shadow,
++		  sizeof(shadow));
++
+ 	cass_read(dev, block_base + SHADOW_OFFSET, csr_value, csr_length);
+ }
+ 
